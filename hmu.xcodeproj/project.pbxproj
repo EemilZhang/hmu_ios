@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0097B69F2DD28A4600E7AA92 /* SplineRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 0097B69E2DD28A4600E7AA92 /* SplineRuntime */; };
 		00CCCC482DCA64650033433F /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 00CCCC472DCA64650033433F /* FirebaseAnalytics */; };
 		00CCCC4A2DCA64650033433F /* FirebaseAnalyticsOnDeviceConversion in Frameworks */ = {isa = PBXBuildFile; productRef = 00CCCC492DCA64650033433F /* FirebaseAnalyticsOnDeviceConversion */; };
 		00CCCC4C2DCA64650033433F /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 00CCCC4B2DCA64650033433F /* FirebaseAnalyticsWithoutAdIdSupport */; };
@@ -104,6 +105,7 @@
 				00CCCC522DCA64650033433F /* FirebaseAuth in Frameworks */,
 				00CCCC482DCA64650033433F /* FirebaseAnalytics in Frameworks */,
 				00CCCC5E2DCA64650033433F /* FirebaseFirestore in Frameworks */,
+				0097B69F2DD28A4600E7AA92 /* SplineRuntime in Frameworks */,
 				00CCCC6C2DCA64650033433F /* FirebaseMessaging in Frameworks */,
 				00CCCC682DCA64650033433F /* FirebaseInstallations in Frameworks */,
 				00CCCC642DCA64650033433F /* FirebaseFunctionsCombine-Community in Frameworks */,
@@ -200,6 +202,7 @@
 				00CCCC712DCA64650033433F /* FirebaseStorage */,
 				00CCCC732DCA64650033433F /* FirebaseStorageCombine-Community */,
 				00CCCC752DCA64650033433F /* FirebaseVertexAI */,
+				0097B69E2DD28A4600E7AA92 /* SplineRuntime */,
 			);
 			productName = hmu;
 			productReference = 00CCCC162DC96A8C0033433F /* hmu.app */;
@@ -285,6 +288,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				00CCCC462DCA64650033433F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				0097B69D2DD28A4600E7AA92 /* XCRemoteSwiftPackageReference "spline-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 00CCCC172DC96A8C0033433F /* Products */;
@@ -669,6 +673,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		0097B69D2DD28A4600E7AA92 /* XCRemoteSwiftPackageReference "spline-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/splinetool/spline-ios";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 		00CCCC462DCA64650033433F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
@@ -680,6 +692,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		0097B69E2DD28A4600E7AA92 /* SplineRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0097B69D2DD28A4600E7AA92 /* XCRemoteSwiftPackageReference "spline-ios" */;
+			productName = SplineRuntime;
+		};
 		00CCCC472DCA64650033433F /* FirebaseAnalytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 00CCCC462DCA64650033433F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

@@ -13,13 +13,10 @@ struct FirstNameView: View {
     @Binding var path: [Route]
     @FocusState private var firstNameIsFocused: Bool
 
-    // Tweak these if you add the colours to the asset catalog
-    private let bg      = Color(red: 120/255, green: 150/255, blue: 255/255)   // ≈ #78 96 FF
     private let pillBG  = Color.white
     
     var body: some View {
         ZStack {
-            bg.ignoresSafeArea()
             
             VStack {
 
