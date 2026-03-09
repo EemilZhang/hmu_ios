@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    match /conversations/{conversationId} {
+      // Per-doc check using the doc's own data; works for direct reads and queries
+      allow read: if isSignedIn() &&
+                  request.auth.uid in resource.data.participants;
+      allow create, update, delete: if false; // only via server/admin
+
+      match /messages/{messageId} {
+        // Must validate via the parent conversation document
+        allow read: if isSignedIn() &&
+                    request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        allow create, update, delete: if false; // only via server/admin
+      }
+    }
+
+    match /users/{userId} {
+      // Directory needs readable basic profiles. Keep simple for now.
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && userId == request.auth.uid;
+    }
+  }
+}
+
+

@@ -14,6 +14,7 @@ import FirebaseFirestore
 import CoreLocation
 import Contacts
 import SwiftUI
+import UserNotifications
 
 @MainActor
 class RegistrationViewModel: ObservableObject {
@@ -21,6 +22,7 @@ class RegistrationViewModel: ObservableObject {
     @Published var age: Int?
     @Published var locationGranted = false
     @Published var contactsGranted = false
+    @Published var notificationsGranted = false
     @Published var grade: Int?
     @Published var school = ""
     @Published var phoneNumber = ""
@@ -29,6 +31,7 @@ class RegistrationViewModel: ObservableObject {
     @Published var lastName  = ""
     @Published var gender: Gender?
     @Published var profileImage: UIImage?
+    @Published var avatarURL: URL?
 
     private let functions = Functions.functions()
     
@@ -177,7 +180,7 @@ class RegistrationViewModel: ObservableObject {
     @Published var activeAlert: PermissionAlert?
     
     enum PermissionAlert: Identifiable {
-        case locationDenied, contactsDenied, microphoneDenied
+        case locationDenied, contactsDenied, microphoneDenied, notificationsDenied
 
         var id: Self { self }    // for .alert(item:)
         var message: String {
@@ -188,6 +191,8 @@ class RegistrationViewModel: ObservableObject {
                 return "HMU needs contacts permission to help you find friends.\nYou can turn it on in Settings."
             case .microphoneDenied:
                 return "HMU needs microphone access to record your voice sample.\nTap “Settings” below and enable Microphone."
+            case .notificationsDenied:
+                return "HMU needs notifications permission to alert you about new messages.\nTap “Settings” below and enable Notifications."
             }
         }
     }
@@ -229,18 +234,70 @@ class RegistrationViewModel: ObservableObject {
            @unknown default: break
            }
        }
+
+       func requestNotifications() {
+           let center = UNUserNotificationCenter.current()
+           center.getNotificationSettings { settings in
+               switch settings.authorizationStatus {
+               case .authorized, .provisional, .ephemeral:
+                   DispatchQueue.main.async { self.notificationsGranted = true }
+               case .denied:
+                   DispatchQueue.main.async { self.activeAlert = .notificationsDenied }
+               case .notDetermined:
+                   center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+                       DispatchQueue.main.async {
+                           self.notificationsGranted = granted
+                           if granted {
+                               UIApplication.shared.registerForRemoteNotifications()
+                           } else {
+                               self.activeAlert = .notificationsDenied
+                           }
+                       }
+                   }
+               @unknown default:
+                   break
+               }
+           }
+       }
     
     /// Re-read current authorisation states (call when returning to foreground)
        func refreshPermissions() {
            locationGranted = [.authorizedAlways, .authorizedWhenInUse]
                .contains(CLLocationManager.authorizationStatus())
            contactsGranted = CNContactStore.authorizationStatus(for: .contacts) == .authorized
+           UNUserNotificationCenter.current().getNotificationSettings { settings in
+               DispatchQueue.main.async {
+                   self.notificationsGranted = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional || settings.authorizationStatus == .ephemeral
+               }
+           }
        }
 
     func sendCode() async throws {
-        try await withCheckedThrowingContinuation { cont in
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             PhoneAuthProvider.provider().verifyPhoneNumber(phoneNumber, uiDelegate: nil) { id, err in
-                err != nil ? cont.resume(throwing: err!) : { self.verificationID = id; cont.resume() }()
+                if let err { cont.resume(throwing: err); return }
+                guard let id = id else {
+                    cont.resume(throwing: NSError(domain: "phone-auth", code: -1, userInfo: [NSLocalizedDescriptionKey: "Missing verification ID"]))
+                    return
+                }
+                self.verificationID = id
+                cont.resume(returning: ())
+            }
+        }
+    }
+
+    /// Start phone verification to a specific E.164 number without mutating state until success
+    func sendCode(to e164: String) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            PhoneAuthProvider.provider().verifyPhoneNumber(e164, uiDelegate: nil) { id, err in
+                if let err { cont.resume(throwing: err); return }
+                guard let id = id else {
+                    cont.resume(throwing: NSError(domain: "phone-auth", code: -1, userInfo: [NSLocalizedDescriptionKey: "Missing verification ID"]))
+                    return
+                }
+                self.verificationID = id
+                self.phoneNumber = e164   // persist only on success so UI shows the full number
+                cont.resume(returning: ())
             }
         }
     }
@@ -264,11 +321,15 @@ class RegistrationViewModel: ObservableObject {
                     .reference()
                     .child("avatars/\(uid).jpg")
                 do {
-                    _ = try await ref.putDataAsync(jpg, metadata: nil)
+                    let metadata = StorageMetadata()
+                    metadata.contentType = "image/jpeg"
+                    _ = try await ref.putDataAsync(jpg, metadata: metadata)
                     avatarURLString = try await ref.downloadURL().absoluteString
+                    self.avatarURL = URL(string: avatarURLString!)
                     print("✅ Avatar uploaded: \(avatarURLString!)")
                 } catch {
                     print("❌ Failed to upload avatar: \(error)")
+                    throw error
                 }
             } else {
                 print("❌ writeToFirestore → failed to convert profile image to JPEG")
@@ -323,6 +384,7 @@ class RegistrationViewModel: ObservableObject {
             // Avatar
             if let urlString = d["avatarURL"] as? String,
                let url       = URL(string: urlString) {
+                avatarURL = url
 
                 // fetch up to ~2 MB; adjust if needed
                 let (data, _) = try await URLSession.shared.data(from: url)
@@ -332,6 +394,16 @@ class RegistrationViewModel: ObservableObject {
             }
         } catch {
             print("loadExistingProfile → \(error)")
+        }
+    }
+
+    /// Call a backend function to send a test push to the current user
+    func sendTestNotification() async {
+        do {
+            _ = try await Functions.functions().httpsCallable("sendTestNotification").call([:])
+            print("✅ Test notification requested")
+        } catch {
+            print("❌ Test notification error → \(error)")
         }
     }
 
@@ -378,7 +450,15 @@ class RegistrationViewModel: ObservableObject {
     private func reset() {
         age = nil; grade = nil; gender = nil
         firstName = ""; lastName = ""; phoneNumber = ""; school = ""
-        profileImage = nil; voiceID = nil
+        profileImage = nil; voiceID = nil; verificationID = nil
         locationGranted = false; contactsGranted = false
+    }
+
+    /// Sign the current user out locally and clear in-memory state
+    func signOut() {
+        do { try Auth.auth().signOut() } catch {
+            print("Sign out failed → \(error)")
+        }
+        reset()
     }
 }

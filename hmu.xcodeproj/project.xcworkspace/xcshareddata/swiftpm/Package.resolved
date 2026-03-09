@@ -1,5 +1,5 @@
 {
-  "originHash" : "5ca2531e57c7bd5f6f16ef64926c31af32544f1ce1ac50f34c549d8d0d7ac74b",
+  "originHash" : "af89035618a52c05f86ad8325715c0b89dcaaf13cfea15bf50b8808b0dc0df51",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "61b85103a1aeed8218f17c794687781505fbbef5",
         "version" : "11.2.0"
+      }
+    },
+    {
+      "identity" : "dswaveformimage?tab=readme-ov-file",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/dmrschmidt/DSWaveformImage?tab=readme-ov-file",
+      "state" : {
+        "revision" : "4c56578ee10128ee2b2c04c9c5aa73812de722db",
+        "version" : "14.2.2"
       }
     },
     {
@@ -80,6 +89,15 @@
       "state" : {
         "revision" : "040d087ac2267d2ddd4cca36c757d1c6a05fdbfe",
         "version" : "101.0.0"
+      }
+    },
+    {
+      "identity" : "jswaveform",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/juraskrlec/JSWaveform",
+      "state" : {
+        "branch" : "main",
+        "revision" : "493131605c52ad8c159bb5d45bd444073a7be747"
       }
     },
     {

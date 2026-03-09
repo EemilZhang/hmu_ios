@@ -17,18 +17,18 @@ struct FirstNameView: View {
     
     var body: some View {
         ZStack {
+            OnboardingBackButton { if !path.isEmpty { path.removeLast() } }
             
-            VStack {
+            VStack(spacing:32) {
 
-                Spacer()
                 
                 /* ---------- Prompt ---------- */
-                Text("What’s your first name ?")
-                    .font(.headline.weight(.semibold))
-                    .foregroundColor(.white)
-                    .padding(.bottom, 8)
+                Text("Tell us your first name")
+                    .font(.system(size: 36, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.top, 64)
+                    .padding(.bottom, 20)
                 
-                /* ---------- Large “floating” TextField ---------- */
                 ZStack() {
                     if vm.firstName.isEmpty {
                         Text("First Name")
@@ -36,16 +36,23 @@ struct FirstNameView: View {
                             .foregroundColor(Color.white.opacity(0.45))
                     }
                     
-                    // Empty prompt lets the placeholder above handle things
-                    TextField("", text: $vm.firstName)
+                    TextField("                       ", text: $vm.firstName)
                         .font(.system(size: 34, weight: .bold))
                         .foregroundColor(.white)
                         .textInputAutocapitalization(.words)
                         .disableAutocorrection(true)
-                        .focused($firstNameIsFocused)          // ⬅️ here
-
+                        .focused($firstNameIsFocused)
+                        .tint(.white)
+                        .multilineTextAlignment(.center)
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 32)
+                .onAppear {
+                    // Small delay helps ensure focus after navigation animation
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        firstNameIsFocused = true
+                    }
+                }
                 
                 Spacer()
                 
@@ -54,30 +61,25 @@ struct FirstNameView: View {
                     path.append(.lname)
                 } label: {
                     Text("Next")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .fontWeight(.bold)
+                        .font(.title2)
+                        .frame(maxWidth: .infinity)
+                        .padding()
                 }
-                .background(
-                    pillBG
-                        .opacity(vm.firstName.isEmpty ? 0.25 : 0.35)
-                )
+                .background(Color("MainAccent"))
+                .foregroundColor(.white)
                 .foregroundColor(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .padding(.horizontal, 32)
                 .disabled(vm.firstName.isEmpty)
                 .opacity(vm.firstName.isEmpty ? 0.6 : 1)
-                
             }
         }
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { path.removeLast() } label: {
-                    Image(systemName: "chevron.left").fontWeight(.bold)
-                }
-                .foregroundColor(.white)
-            }
+        .safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 12)
         }
+
     }
 }
 

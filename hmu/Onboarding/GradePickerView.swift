@@ -5,146 +5,141 @@
 
 import SwiftUI
 
-// ────────── Helpers
-/// Rounds only the top-left / top-right corners of the white sheet.
-private struct TopCorners: Shape {
-    var radius: CGFloat = 16
-    func path(in rect: CGRect) -> Path {
-        let bezier = UIBezierPath(
-            roundedRect: rect,
-            byRoundingCorners: [.topLeft, .topRight],
-            cornerRadii: CGSize(width: radius, height: radius)
-        )
-        return Path(bezier.cgPath)
-    }
-}
-
-/// Centred grade row with “CLASS OF …”.
-private struct GradeRow: View {
-    let grade: Int
-    let onSelect: () -> Void
-    
-    private var classYear: String {
-        let thisYear = Calendar.current.component(.year, from: .now)
-        return String(thisYear + (12 - grade))
-    }
-    
-    var body: some View {
-        Button(action: onSelect) {
-            ZStack {
-                Text("Grade \(grade)")
-                    .font(.system(size: 17, weight: .semibold))
-                
-                HStack {
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("CLASS OF")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundColor(.secondary)
-                        Text(classYear)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.trailing, 20)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// Centred banner row (“Not in High School”).
-private struct BannerRow: View {
-    let title: String
-    let onSelect: () -> Void
-    
-    var body: some View {
-        Button(action: onSelect) {
-            Text(title)
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(.primary)
-                .frame(maxWidth: .infinity, minHeight: 60)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-// ────────── Main view
 struct GradePickerView: View {
     @EnvironmentObject var vm: RegistrationViewModel
     @Binding var path: [Route]
     
-    private let cornerRadius: CGFloat = 16   // rounded top corners
-    private let overlap: CGFloat      = 16   // same value → corners fully visible
+    @State private var selectedGrade: Int? = nil
     
     var body: some View {
-        ZStack(alignment: .top) {
-
-            Color.clear.frame(height: 64)    // ⬅︎ spacer you can tune
-            Divider()
+        ZStack {
+            OnboardingBackButton { if !path.isEmpty { path.removeLast() } }
+     
             
-            VStack(spacing: 0) {
-               
+            VStack(spacing: 32) {
+
+                Text("What grade are\nyou in?")
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.white)
+                    .padding(.top, 64)
                 
-                HStack {
-                    Text("HIGH SCHOOL")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.secondary)
-                    Spacer()
+                VStack(spacing: 12) {
+                    ForEach(9...12, id: \.self) { grade in
+                        GradeButton(
+                            grade: grade,
+                            isSelected: selectedGrade == grade,
+                            onTap: {
+                                selectedGrade = grade
+                                vm.grade = grade
+                            }
+                        )
+                    }
+                    GradeButton(
+                        title: "I’m not in High School",
+                        isSelected: selectedGrade == 0,
+                        onTap: {
+                            selectedGrade = 0
+                            vm.grade = 0
+                        }
+                    )
                 }
-                .padding(.horizontal)
-                .frame(height: 28)
-                .background(Color(uiColor: .systemGray6))
+                .padding(.horizontal, 24)
                 
-                Divider()
+                Spacer()
                 
-                ForEach(9...12, id: \.self) { grade in
-                    GradeRow(grade: grade) {
-                        vm.grade = grade
+                Button(action: {
+                    if selectedGrade != nil {
                         path.append(.school)
                     }
-                    Divider()
+                }) {
+                    Text("Next")
+                        .fontWeight(.bold)
+                        .font(.title2)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .foregroundColor(selectedGrade == nil ? Color.white.opacity(0.85) : .white)
                 }
-                
-                BannerRow(title: "Not in High School") {
-                    vm.grade = 0
-                    path.append(.school)
-                }
-                
-                Spacer(minLength: 0)
-            }
-            .background(Color.white)
-            .clipShape(TopCorners(radius: cornerRadius))
-            .shadow(color: Color.black.opacity(0.22), radius: 8, x: 0, y: 8)
-            //.padding(.top, 6)
-            .ignoresSafeArea(edges: .bottom)       // covers home indicator
-        }
-        
-        // Blue navigation bar
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { path.removeLast() } label: {
-                    Image(systemName: "chevron.left").fontWeight(.bold)
-                }
+                .background(selectedGrade == nil ? Color("MainAccent").opacity(0.5) : Color("MainAccent"))
                 .foregroundColor(.white)
+                .cornerRadius(100)
+                .padding(.horizontal)
+                .disabled(selectedGrade == nil)
             }
-            ToolbarItem(placement: .principal) {
-                Text("What grade are you in ?")
-                    .font(.headline.weight(.bold))
-                    .foregroundColor(.white)
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button { /* info */ } label: {
-                    Image(systemName: "info.circle.fill").imageScale(.large)
-                }
-                .foregroundColor(.white)
-            }
-        }
+        }.navigationBarBackButtonHidden(true)
+
     }
 }
+
+private struct GradeButton: View {
+    var grade: Int?
+    var title: String?
+    var isSelected: Bool
+    var onTap: () -> Void
+
+    private var displayText: String {
+        if let grade = grade { return "Grade \(grade)" }
+        return title ?? ""
+    }
+
+    private var classYear: String? {
+        guard let grade = grade else { return nil }
+        let thisYear = Calendar.current.component(.year, from: .now)
+        return "Class of \(thisYear + (12 - grade))"
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RadioIndicator(isSelected: isSelected, tint: Color("MainAccent"))
+
+            Text(displayText)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(isSelected ? .black : .white)
+
+            Spacer()
+
+            if let year = classYear {
+                Text(year)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundColor(isSelected ? .gray : .white.opacity(0.85))
+            }
+        }
+        .padding(.horizontal, 20)
+        .frame(height: 56)
+        .frame(maxWidth: .infinity)
+        .background(isSelected ? Color.white : Color.white.opacity(0.12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 64)
+                .stroke(Color.white.opacity(isSelected ? 0 : 0.5), lineWidth: isSelected ? 0 : 1)
+        )
+        .cornerRadius(64)
+        .shadow(color: isSelected ? Color.black.opacity(0.12) : .clear, radius: 8, x: 0, y: 3)
+        .contentShape(Rectangle())
+        .onTapGesture { onTap() }
+    }
+}
+
+private struct RadioIndicator: View {
+    var isSelected: Bool
+    var tint: Color
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(isSelected ? tint : Color.white.opacity(0.9), lineWidth: 1)
+                .frame(width: 16, height: 16)
+
+            Circle()
+                .fill(tint)
+                .frame(width: 12, height: 12)
+                .opacity(isSelected ? 1 : 0)
+        }
+        .animation(.easeInOut(duration: 0.15), value: isSelected)
+    }
+}
+
+
 
 // ────────── Preview
 #Preview {

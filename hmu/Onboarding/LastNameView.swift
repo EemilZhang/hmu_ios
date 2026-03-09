@@ -17,14 +17,15 @@ struct LastNameView: View {
     
     var body: some View {
         ZStack {
+            OnboardingBackButton { if !path.isEmpty { path.removeLast() } }
             VStack {
-                Spacer()
                 
                 /* ---------- Prompt ---------- */
                 Text("What’s your last name ?")
-                    .font(.headline.weight(.semibold))
-                    .foregroundColor(.white)
-                    .padding(.bottom, 8)
+                    .font(.system(size: 36, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.top, 64)
+                    .padding(.bottom, 20)
                 
                 /* ---------- Large “floating” TextField ---------- */
                 ZStack() {
@@ -35,15 +36,23 @@ struct LastNameView: View {
                     }
                     
                     // Empty prompt lets the placeholder above handle things
-                    TextField("", text: $vm.lastName)
+                    TextField("                       ", text: $vm.lastName)
                         .font(.system(size: 34, weight: .bold))
                         .foregroundColor(.white)
                         .textInputAutocapitalization(.words)
                         .disableAutocorrection(true)
-                        .focused($lastNameIsFocused)          // ⬅️ here
+                        .focused($lastNameIsFocused)
+                        .tint(.white)
+                        .multilineTextAlignment(.center)
 
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 32)
+                .onAppear {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        lastNameIsFocused = true
+                    }
+                }
                 
                 Spacer()
                 
@@ -52,13 +61,13 @@ struct LastNameView: View {
                     path.append(.gender)
                 } label: {
                     Text("Next")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .fontWeight(.bold)
+                        .font(.title2)
+                        .frame(maxWidth: .infinity)
+                        .padding()
                 }
-                .background(
-                    pillBG
-                        .opacity(vm.lastName.isEmpty ? 0.25 : 0.35)
-                )
+                .background(Color("MainAccent"))
+                .foregroundColor(.white)
                 .foregroundColor(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .padding(.horizontal, 32)
@@ -68,14 +77,10 @@ struct LastNameView: View {
             }
         }
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { path.removeLast() } label: {
-                    Image(systemName: "chevron.left").fontWeight(.bold)
-                }
-                .foregroundColor(.white)
-            }
+        .safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 12)
         }
+
     }
 
 }

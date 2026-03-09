@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		002D79B12E4FE380008E9E23 /* DSWaveformImage in Frameworks */ = {isa = PBXBuildFile; productRef = 002D79B02E4FE380008E9E23 /* DSWaveformImage */; };
+		002D79B32E4FE380008E9E23 /* DSWaveformImageViews in Frameworks */ = {isa = PBXBuildFile; productRef = 002D79B22E4FE380008E9E23 /* DSWaveformImageViews */; };
+		002D79B62E4FE50B008E9E23 /* JSWaveform in Frameworks */ = {isa = PBXBuildFile; productRef = 002D79B52E4FE50B008E9E23 /* JSWaveform */; };
 		0097B69F2DD28A4600E7AA92 /* SplineRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 0097B69E2DD28A4600E7AA92 /* SplineRuntime */; };
 		00CCCC482DCA64650033433F /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 00CCCC472DCA64650033433F /* FirebaseAnalytics */; };
 		00CCCC4A2DCA64650033433F /* FirebaseAnalyticsOnDeviceConversion in Frameworks */ = {isa = PBXBuildFile; productRef = 00CCCC492DCA64650033433F /* FirebaseAnalyticsOnDeviceConversion */; };
@@ -108,6 +111,7 @@
 				0097B69F2DD28A4600E7AA92 /* SplineRuntime in Frameworks */,
 				00CCCC6C2DCA64650033433F /* FirebaseMessaging in Frameworks */,
 				00CCCC682DCA64650033433F /* FirebaseInstallations in Frameworks */,
+				002D79B32E4FE380008E9E23 /* DSWaveformImageViews in Frameworks */,
 				00CCCC642DCA64650033433F /* FirebaseFunctionsCombine-Community in Frameworks */,
 				00CCCC502DCA64650033433F /* FirebaseAppDistribution-Beta in Frameworks */,
 				00CCCC4C2DCA64650033433F /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */,
@@ -115,8 +119,10 @@
 				00CCCC542DCA64650033433F /* FirebaseAuthCombine-Community in Frameworks */,
 				00CCCC582DCA64650033433F /* FirebaseCrashlytics in Frameworks */,
 				00CCCC6A2DCA64650033433F /* FirebaseMLModelDownloader in Frameworks */,
+				002D79B12E4FE380008E9E23 /* DSWaveformImage in Frameworks */,
 				00CCCC722DCA64650033433F /* FirebaseStorage in Frameworks */,
 				00CCCC562DCA64650033433F /* FirebaseCore in Frameworks */,
+				002D79B62E4FE50B008E9E23 /* JSWaveform in Frameworks */,
 				00CCCC4A2DCA64650033433F /* FirebaseAnalyticsOnDeviceConversion in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -203,6 +209,9 @@
 				00CCCC732DCA64650033433F /* FirebaseStorageCombine-Community */,
 				00CCCC752DCA64650033433F /* FirebaseVertexAI */,
 				0097B69E2DD28A4600E7AA92 /* SplineRuntime */,
+				002D79B02E4FE380008E9E23 /* DSWaveformImage */,
+				002D79B22E4FE380008E9E23 /* DSWaveformImageViews */,
+				002D79B52E4FE50B008E9E23 /* JSWaveform */,
 			);
 			productName = hmu;
 			productReference = 00CCCC162DC96A8C0033433F /* hmu.app */;
@@ -289,6 +298,8 @@
 			packageReferences = (
 				00CCCC462DCA64650033433F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				0097B69D2DD28A4600E7AA92 /* XCRemoteSwiftPackageReference "spline-ios" */,
+				002D79AF2E4FE380008E9E23 /* XCRemoteSwiftPackageReference "DSWaveformImage" */,
+				002D79B42E4FE50B008E9E23 /* XCRemoteSwiftPackageReference "JSWaveform" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 00CCCC172DC96A8C0033433F /* Products */;
@@ -673,6 +684,22 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		002D79AF2E4FE380008E9E23 /* XCRemoteSwiftPackageReference "DSWaveformImage" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/dmrschmidt/DSWaveformImage?tab=readme-ov-file";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 14.2.2;
+			};
+		};
+		002D79B42E4FE50B008E9E23 /* XCRemoteSwiftPackageReference "JSWaveform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/juraskrlec/JSWaveform";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 		0097B69D2DD28A4600E7AA92 /* XCRemoteSwiftPackageReference "spline-ios" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/splinetool/spline-ios";
@@ -692,6 +719,21 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		002D79B02E4FE380008E9E23 /* DSWaveformImage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 002D79AF2E4FE380008E9E23 /* XCRemoteSwiftPackageReference "DSWaveformImage" */;
+			productName = DSWaveformImage;
+		};
+		002D79B22E4FE380008E9E23 /* DSWaveformImageViews */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 002D79AF2E4FE380008E9E23 /* XCRemoteSwiftPackageReference "DSWaveformImage" */;
+			productName = DSWaveformImageViews;
+		};
+		002D79B52E4FE50B008E9E23 /* JSWaveform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 002D79B42E4FE50B008E9E23 /* XCRemoteSwiftPackageReference "JSWaveform" */;
+			productName = JSWaveform;
+		};
 		0097B69E2DD28A4600E7AA92 /* SplineRuntime */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 0097B69D2DD28A4600E7AA92 /* XCRemoteSwiftPackageReference "spline-ios" */;

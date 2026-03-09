@@ -1,0 +1,31 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isConversationParticipant(conversationId) {
+      return isSignedIn() &&
+             request.auth.uid in get(
+               /databases/(default)/documents/conversations/$(conversationId)
+             ).data.participants;
+    }
+
+    // Allow participants of the conversation to read audio files
+    // Stored at: conversations/{conversationId}/audio/{messageId}.mp3
+    match /conversations/{conversationId}/audio/{fileId} {
+      allow read: if isConversationParticipant(conversationId);
+      allow write: if false; // writes done by admin SDK only
+    }
+
+    // Avatars: allow any signed-in user to read; only the owner can write their own file
+    // Expected client path: avatars/{uid}.jpg
+    match /avatars/{fileId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && fileId == (request.auth.uid + ".jpg");
+    }
+  }
+}
+
+

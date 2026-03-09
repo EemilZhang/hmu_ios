@@ -7,9 +7,9 @@ struct GenderIdentityView: View {
     // MARK: – Helpers to map your existing enum to titles, assets & colors
     private func title(for g: Gender) -> String {
         switch g {
-        case .male:     return "Boy"
-        case .female:   return "Girl"
-        case .nonBinary:return g.rawValue  // "Non-binary"
+        case .male:     return "Male"
+        case .female:   return "Female"
+        case .nonBinary:return "Non-Binary"  // "Non-binary"
         }
     }
     private func assetName(for g: Gender) -> String {
@@ -29,43 +29,36 @@ struct GenderIdentityView: View {
 
     var body: some View {
         ZStack {
-
+            OnboardingBackButton { if !path.isEmpty { path.removeLast() } }
             VStack(spacing: 32) {
-                Spacer()
 
-                Text("What do you identify as ?")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(Color.white)
+                Text("How do you identify?")
+                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 64)
 
-                HStack(spacing: 24) {
-                    ForEach(Gender.allCases.prefix(2)) { g in
+                HStack(spacing: 16) {
+                    ForEach(Gender.allCases) { g in
                         card(for: g)
                     }
                 }
-
-                card(for: .nonBinary)
 
                 Spacer()
             }
             .padding(.horizontal, 24)
         }
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { path.removeLast() } label: {
-                    Image(systemName: "chevron.left").fontWeight(.bold)
-                }
-                .foregroundColor(.white)
-            }
-        }
     }
 
     @ViewBuilder
     private func card(for g: Gender) -> some View {
         Button {
             vm.gender = g
-            path.append(.photo)
+            // Auto-advance immediately upon selection
+            if !path.contains(.photo) {
+                path.append(.photo)
+            }
         } label: {
             VStack(spacing: 8) {
                 Image(assetName(for: g))
@@ -75,7 +68,6 @@ struct GenderIdentityView: View {
                 Text(title(for: g))
                     .font(.subheadline)
                     .fontWeight(.medium)
-                    .foregroundColor(Color.white)
             }
         }
         .buttonStyle(
@@ -97,18 +89,14 @@ private struct GenderCardStyle: ButtonStyle {
         configuration.label
             .frame(width: 100)
             .padding(.vertical, 12)
+            .foregroundColor(isSelected ? .black : .white)
             .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(bgColor)
+                isSelected ? Color.white : Color.white.opacity(0.15)
             )
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(Color.white, lineWidth: isSelected ? 4 : 2)
-            )
-            .shadow(
-                color: .black.opacity(isSelected ? 0.3 : 0.15),
-                radius: isSelected ? 10 : 5,
-                x: 0, y: 4
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(isSelected ? Color.clear : Color.clear, lineWidth: 0)
             )
             .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
             .animation(
@@ -120,7 +108,7 @@ private struct GenderCardStyle: ButtonStyle {
 
 
 #Preview {
-    NavigationStack {
+    PreviewScaffold {
         GenderIdentityView(path: .constant([]))
             .environmentObject(RegistrationViewModel())
     }

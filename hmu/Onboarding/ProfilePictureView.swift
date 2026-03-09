@@ -57,32 +57,47 @@ struct ProfilePictureView: View {
 
     var body: some View {
         ZStack {
+            OnboardingBackButton { if !path.isEmpty { path.removeLast() } }
 
             VStack(spacing: 50) {
-
+                
                 // Title
-                Text("Add a profile photo")
-                    .font(.title3).fontWeight(.semibold)
-                    .foregroundColor(.white)
-                    .padding(.top, 60)       // keep it below the status bar
+                Text("Add a profile picture")
+                    .font(.title)
+                    .bold()
+                    .foregroundStyle(.white)
+                    .padding(.top, 64)
 
-                // Avatar placeholder / photo
-                Group {
-                    if let img = vm.profileImage {
-                        Image(uiImage: img)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 140, height: 140)
-                            .clipShape(Circle())
-                            .shadow(radius: 5)
-                            .transition(.scale)
-                    } else {
-                        Image(systemName: "person.crop.circle.badge.plus")
-                            .font(.system(size: 140, weight: .light))
-                            .foregroundColor(.white.opacity(0.8))
+                // Avatar placeholder / photo with background card
+                ZStack {
+                    RoundedRectangle(cornerRadius: corner)
+                        .fill(Color.white.opacity(0.15))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: corner)
+                                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                        )
+
+                    Group {
+                        if let img = vm.profileImage {
+                            Image(uiImage: img)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 140, height: 140)
+                                .clipShape(Circle())
+                                .shadow(radius: 5)
+                                .transition(.scale)
+                        } else {
+                            Image(systemName: "person.crop.circle.badge.plus")
+                                .font(.system(size: 140, weight: .light))
+                                .foregroundColor(.white.opacity(0.8))
+                        }
                     }
+                    .contentShape(Rectangle())
                 }
+                .frame(height: 220)
+                .padding(.horizontal, 32)
                 .animation(.easeInOut, value: vm.profileImage)
+                .onTapGesture { showingLibrary = true }
 
                 Spacer()
 
@@ -93,7 +108,6 @@ struct ProfilePictureView: View {
                     primaryStackAfterPhoto
                 }
 
-                Spacer(minLength: 40)
             }
             .frame(maxWidth: .infinity)
         }
@@ -104,15 +118,7 @@ struct ProfilePictureView: View {
             ImagePicker(source: .library, image: $vm.profileImage)
         }
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { path.removeLast() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(.white)
-                }
-            }
-        }
+
     }
 
     // MARK: – Button stacks
@@ -168,16 +174,30 @@ fileprivate struct ActionButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .fontWeight(.semibold)
+                .fontWeight(.bold)
+                .font(.title2)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
-                .background(style == .filled ? Color.white : Color.clear)
-                .foregroundColor(style == .filled ? .black : .white)
+                        .background(style == .filled ? Color("MainAccent") : Color.white.opacity(0.18))
+                .foregroundColor(.white)
+                .cornerRadius(100)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 26)
-                        .stroke(Color.white, lineWidth: 2)
+                    Group {
+                        if style != .filled {
+                            RoundedRectangle(cornerRadius: 100)
+                                .stroke(Color.white.opacity(0.8), lineWidth: 1.5)
+                        }
+                    }
                 )
-                .cornerRadius(26)
         }
+
+    }
+}
+
+// ────────── Preview
+#Preview {
+    PreviewScaffold {
+        ProfilePictureView(path: .constant([]))
+            .environmentObject(RegistrationViewModel())
     }
 }

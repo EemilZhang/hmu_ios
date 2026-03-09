@@ -3,7 +3,7 @@ import FirebaseAuth
 
 // MARK: - Navigation routes (simple String keys)
 enum Route: String, Hashable {
-    case age, permissions, grade, school, phone, fname, lname, gender, photo, voice, success
+    case welcome, age, permissions, grade, school, phone, loginPhone, fname, lname, gender, photo, voice
 }
 
 struct ContentView: View {
@@ -36,14 +36,20 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             Color("MainBackground").ignoresSafeArea()
+            
 
             if hydrated {
                 // 👇 Main UI only appears once the VM is loaded or confirmed empty
                 NavigationStack(path: $path) {
                     ZStack {
                         Color("MainBackground").ignoresSafeArea()
-                        LandingView(path: $path)
-                            .environmentObject(vm)
+                        if Auth.auth().currentUser != nil && vm.firstName != "" && path.isEmpty {
+                            HomeView(path: $path)
+                                .environmentObject(vm)
+                        } else {
+                            LandingView(path: $path)
+                                .environmentObject(vm)
+                        }
                     }
                     .navigationDestination(for: Route.self) { route in
                         ZStack {
@@ -53,7 +59,7 @@ struct ContentView: View {
                     }
                 }
                 // keep SceneStorage in-sync
-                .onChange(of: path) { newValue in
+                .onChange(of: path) { _, newValue in
                     storedPathRaw = newValue.map(\.rawValue)
                                             .joined(separator: ",")
                 }
@@ -84,32 +90,19 @@ struct ContentView: View {
                 let hasFirestoreDoc = !vm.firstName.isEmpty
 
                 if hasFirestoreDoc {
-                    if pathFromStorage.isEmpty {
-                        print("[Bootstrap] → no stored path; defaulting to .success")
-                        path = [.success]
-                        storedPathRaw = "success"
-                    } else {
-                        path = pathFromStorage
-                        print("[Bootstrap] → restored path \(path)")
-                    }
+                    path = pathFromStorage
+                    print("[Bootstrap] → restored path \(path)")
                 } else {
                     print("[Bootstrap] → user signed in but onboarding incomplete; restoring path")
                     path = pathFromStorage.isEmpty ? [.fname] : pathFromStorage
                 }
             } else {
-                // 😎 New behavior: if there's a path already, resume it
+                // If not signed in, do not forcibly clear the path; restore if present.
                 if !pathFromStorage.isEmpty {
-                    // Check if pathFromStorage is at the success step
-                    if pathFromStorage.contains(.success) {
-                        path.removeAll()
-                    } else {
-                        print("[Bootstrap] → not signed in but onboarding in progress; restoring path")
-                        //path = pathFromStorage
-                        path.removeAll()
-
-                    }
+                    print("[Bootstrap] → not signed in; restoring onboarding path")
+                    path = pathFromStorage
                 } else {
-                    print("[Bootstrap] → no user, no path; starting from scratch")
+                    print("[Bootstrap] → no user or success path; starting fresh")
                     path.removeAll()
                 }
             }
@@ -125,6 +118,9 @@ struct ContentView: View {
         case .age:
             AgeInputView(path: $path)
                 .environmentObject(vm)
+        case .welcome:
+            WelcomeView(path: $path)
+                .environmentObject(vm)
         case .permissions:
             PermissionsView(path: $path)
                 .environmentObject(vm)
@@ -135,7 +131,10 @@ struct ContentView: View {
             SchoolPickerView(path: $path)
                 .environmentObject(vm)
         case .phone:
-            PhoneAuthView(path: $path)
+            PhoneAuthView(path: $path, isLogin: false)
+                .environmentObject(vm)
+        case .loginPhone:
+            PhoneAuthView(path: $path, isLogin: true)
                 .environmentObject(vm)
         case .fname:
             FirstNameView(path: $path)
@@ -152,9 +151,7 @@ struct ContentView: View {
         case .voice:
             VoiceCloneView(path: $path)
                 .environmentObject(vm)
-        case .success:
-            SuccessView(path: $path)
-                .environmentObject(vm)
+        
         }
     }
 }

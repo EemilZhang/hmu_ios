@@ -11,7 +11,7 @@ import SwiftUI
 // ────────── Helpers
 /// Rounds only the top-left / top-right corners of the white sheet.
 private struct TopCorners: Shape {
-    var radius: CGFloat = 16
+    var radius: CGFloat = 40
     func path(in rect: CGRect) -> Path {
         let bezier = UIBezierPath(
             roundedRect: rect,
@@ -29,11 +29,11 @@ private struct SearchBarRow: View {
     var body: some View {
         HStack {
             HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
-                TextField("Search schools", text: $text)
+                
+                TextField("Search", text: $text)
                     .textInputAutocapitalization(.never)
                     .disableAutocorrection(true)
+                    .font(.title3)
                 
                 if !text.isEmpty {
                     Button {
@@ -43,14 +43,20 @@ private struct SearchBarRow: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                Image(systemName: "magnifyingglass")
+                    .foregroundColor(.secondary)
+                    .font(.title3)
             }
             .padding(8)
-            .background(Color(.systemGroupedBackground))
-            .cornerRadius(10)
+            .padding(.horizontal, 16)
+            .frame(height: 56)
+            .background(Color(uiColor: .systemGray6))
+            .cornerRadius(40)
         }
-        .padding(.horizontal)
-        .frame(height: 44)
-        .background(Color(uiColor: .systemGray6))
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
+        .padding(.bottom, 0)
+        .background(.white)
     }
 }
 
@@ -67,15 +73,15 @@ struct SchoolPickerView: View {
     
     // MARK: – Data (placeholder)
     private let schools: [School] = [
-        School(name: "James Logan High School",     logoSystemName: "l.circle.fill",   studentCount: 84),
-        School(name: "Berkeley High School",        logoSystemName: "b.circle.fill",   studentCount: 83),
-        School(name: "Castro Valley High School",   logoSystemName: "c.circle.fill",   studentCount: 64),
-        School(name: "Lowell High School",          logoSystemName: "l.circle.fill",   studentCount: 60),
-        School(name: "California High School",      logoSystemName: "building.columns", studentCount: 55),
-        School(name: "Dougherty Valley High School",logoSystemName: "d.circle.fill",   studentCount: 53),
-        School(name: "San Leandro High School",     logoSystemName: "s.circle.fill",   studentCount: 53),
-        School(name: "Monte Vista High School",     logoSystemName: "m.circle.fill",   studentCount: 46),
-        School(name: "Carlmont High School",        logoSystemName: "building.2",      studentCount: 45)
+        School(name: "James Logan High School",     logoSystemName: "HSLOGO_JamesLogan",   studentCount: 84),
+        School(name: "Berkeley High School",        logoSystemName: "HSLOGO_Berkeley",   studentCount: 83),
+        School(name: "Castro Valley High School",   logoSystemName: "HSLOGO_CastroValley",   studentCount: 64),
+        School(name: "Lowell High School",          logoSystemName: "HSLOGO_Lowell",   studentCount: 60),
+        School(name: "California High School",      logoSystemName: "HSLOGO_California", studentCount: 55),
+        School(name: "Dougherty Valley High School",logoSystemName: "HSLOGO_DoughertyValley",   studentCount: 53),
+        School(name: "San Leandro High School",     logoSystemName: "HSLOGO_SanLeandro",   studentCount: 53),
+        School(name: "Monte Vista High School",     logoSystemName: "HSLOGO_MonteVista",   studentCount: 46),
+        School(name: "Carlmont High School",        logoSystemName: "HSLOGO_Carlmont",      studentCount: 45)
     ]
     
     private var filteredSchools: [School] {
@@ -84,32 +90,38 @@ struct SchoolPickerView: View {
     }
     
     // MARK: – Layout constants
-    private let cornerRadius: CGFloat = 16
+    private let cornerRadius: CGFloat = 40
     
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack {
+            OnboardingBackButton { if !path.isEmpty { path.removeLast() } }
+            VStack(spacing: 0) {
             
-            Color.clear.frame(height: 64)  // spacer below the blue nav-bar
-            Divider()
-            
+            Text("Pick your school")
+                .font(.system(size: 32, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(.top, 64)
+                .padding(.bottom, 20)
+        
             // ────────── Sheet
             VStack(spacing: 0) {
                 
                 // In-sheet search bar
                 SearchBarRow(text: $searchText)
-                Divider()
                 
                 // School list
                 List(selection: $selected) {
-                    ForEach(filteredSchools) { school in
+                    ForEach(Array(filteredSchools.enumerated()), id: \.element.id) { index, school in
                         SchoolRow(school: school)
                             .contentShape(Rectangle())
-                            .onTapGesture { vm.school = school.name; path.append(.phone) }
-                            .listRowSeparator(.visible)
+                            .onTapGesture { vm.school = school.name; path.append(.fname) }
+                            .listRowSeparator(index == 0 ? .hidden : .visible)
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)   // keeps rows on white sheet
+                .scrollContentBackground(.hidden)
+                .background(.white)
+                .padding(.top, 0)
                 
                 Divider()
                 
@@ -117,7 +129,7 @@ struct SchoolPickerView: View {
                 Button {
                     // TODO: push survey / email screen or open external form
                     vm.school = "other"
-                    path.append(.phone)
+                    path.append(.fname)
                 } label: {
                     Text("Can’t find my school")
                         .fontWeight(.semibold)
@@ -128,70 +140,61 @@ struct SchoolPickerView: View {
                 .background(Color(uiColor: .systemGray6))
                 .foregroundStyle(Color(uiColor: .systemGray))
             }
-            .background(Color.white)
             .clipShape(TopCorners(radius: cornerRadius))
             
             .ignoresSafeArea(edges: .bottom)   // sheet slides over home indicator
+            }
         }
         
         // ────────── Blue navigation bar
-        .shadow(color: Color.black.opacity(0.22), radius: 8, x: 0, y: 8)
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { path.removeLast() } label: {
-                    Image(systemName: "chevron.left").fontWeight(.bold)
-                }
-                .foregroundColor(.white)
-            }
-            ToolbarItem(placement: .principal) {
-                Text("Which school do you attend?")
-                    .font(.headline.weight(.bold))
-                    .foregroundColor(.white)
-            }
-        }
     }
 }
 
-// MARK: – Individual list row
 private struct SchoolRow: View {
     let school: School
     
     var body: some View {
         HStack(spacing: 16) {
-            Image(systemName: school.logoSystemName)
+            Image(school.logoSystemName)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 44, height: 44)
+                .frame(width: 60, height: 60)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(Color(.quaternaryLabel)))
-            
+                .overlay(Circle().stroke(Color(.quaternaryLabel), lineWidth: 1))
+
             VStack(alignment: .leading, spacing: 2) {
                 Text(school.name)
-                    .font(.system(size: 17, weight: .semibold))
-                Text("CA")
-                    .font(.footnote)
-                    .foregroundStyle(Color(.secondaryLabel))
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text("LA, California")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundColor(Color(.secondaryLabel))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
             
-            Spacer(minLength: 0)
+            Spacer()
             
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(spacing: 2) {
                 Text("\(school.studentCount)")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color("AccentBlue"))
-                Text("MEMBERS")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Color(.secondaryLabel))
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(Color("MainBackground"))
+                Text("Members")
+                    .font(.system(size: 12, weight: .light))
+                    .foregroundColor(Color(.secondaryLabel))
             }
         }
         .padding(.vertical, 8)
     }
 }
 
+
 // MARK: – Preview
 #Preview {
-    NavigationStack {
+    PreviewScaffold {
         SchoolPickerView(path: .constant([]))
             .environmentObject(RegistrationViewModel())
     }

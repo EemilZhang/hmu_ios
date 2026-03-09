@@ -22,62 +22,82 @@ struct VoiceCloneView: View {
 
     // ── View ──────────────────────────────────────────────────────────────────
     var body: some View {
-        VStack(spacing: 32) {
-            Text("Create your voice clone")
-                .font(.title).bold()
-                .multilineTextAlignment(.center)
+        ZStack {
+            OnboardingBackButton { if !path.isEmpty { path.removeLast() } }
 
-            Text("Tap the mic and read anything for at least 15 seconds (1 minute is ideal).")
-                .multilineTextAlignment(.center)
+            // Step badge top-right to match design
+            //StepBadge(current: 2, total: 3)
+            //   .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            //    .padding(.trailing, 20)
+            //    .padding(.top, 10)
 
-            // ── Mic button & timer ────────────────────────────────────────────
-            Button {
-                do { try vm.toggleRecording() }
-                catch { localError = error.localizedDescription }   // surface errors
-            } label: {
-                Image(systemName: vm.isRecording
-                      ? "stop.circle.fill"
-                      : "mic.circle.fill")
-                    .resizable()
-                    .frame(width: 120, height: 120)
-            }
-            .foregroundColor(.white)
-            .accessibilityLabel(vm.isRecording ? "Stop recording" : "Start recording")
+            VStack(spacing: 28) {
+                // Title
+                Text("Train your saymoji")
+                    .font(.system(size: 36, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 64)
 
-            Text(timeString(from: vm.recordingSeconds))
-                .font(.system(.title, design: .monospaced))
-                .foregroundColor(.white.opacity(0.8))
+                // Prompt card with layered shape
+                PromptCard(
+                    emoji: "😂",
+                    prompt: "The last time I laughed so hard I cried was when…"
+                )
+                .padding(.horizontal, 20)
 
-            Spacer()
+                // Helper copy
+                VStack(spacing: 8) {
+                    
+                    //Text("Swipe left to skip. Record to answer.")
+                    //    .font(.footnote)
+                    //    .foregroundStyle(.white.opacity(0.9))
 
-            // ── Continue / Upload ─────────────────────────────────────────────
-            if isUploading {
-                ProgressView()
-            } else {
-                Button("Next") {
-                    Task {
-                        isUploading = true
-                        defer { isUploading = false }          // always reset
-                        do {
-                            try await vm.uploadVoice()
-                            try? await vm.writeToFirestore()
-                            path.append(.success)
-                        } catch {
-                            localError = error.localizedDescription
+                    if vm.isRecording {
+                        HStack(spacing: 8) {
+                            Text("Recording • \(timeString(from: vm.recordingSeconds))")
+                                .font(.subheadline.monospaced())
+                                .foregroundStyle(.white.opacity(0.9))
                         }
+                        .transition(.opacity)
+                    } else {
+                        HStack(spacing: 6) {
+                            //Text("Start speaking to reply")
+                            //    .foregroundStyle(.white)
+                            //    .font(.subheadline)
+                            //Image(systemName: "ear.and.waveform")
+                            //   .foregroundColor(.white.opacity(0.9))
+                        }
+                        Text("Talk for at least 30 sec")
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.7))
                     }
                 }
-                .disabled(vm.isRecording || vm.recordingSeconds < 15)
-                .fontWeight(.bold)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.white.opacity(0.2))
-                .foregroundColor(.white)
-                .cornerRadius(12)
-                .padding(.horizontal)
+                .padding(.top, 6)
+
+                Spacer(minLength: 0)
+
+                // Microphone button
+                MicRecordButton(isRecording: vm.isRecording) {
+                    do { try vm.toggleRecording() }
+                    catch { localError = error.localizedDescription }
+                }
+                .accessibilityLabel(vm.isRecording ? "Stop recording" : "Start recording")
+                .disabled(isUploading)
+
+                // iOS home indicator spacing
+                Color.clear.frame(height: 6)
+            }
+
+            // Upload Spinner overlay
+            if isUploading {
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.opacity(0.15))
             }
         }
-        .padding()
+        .padding(.horizontal)
         // ── permission / error alerts ─────────────────────────────────────────
         .alert(item: $vm.activeAlert, content: alert(for:))      // permission alerts
         .alert("Error", isPresented: .constant(localError != nil)) {
@@ -86,11 +106,124 @@ struct VoiceCloneView: View {
             Text(localError ?? "")
         }
         .navigationBarBackButtonHidden(true)
+        .onChange(of: vm.isRecording) { _, newValue in
+                    if !newValue { // && vm.recordingSeconds >= 15
+                        Task {
+                            isUploading = true
+                            defer { isUploading = false }
+                            do {
+                                try await vm.uploadVoice()
+                                try? await vm.writeToFirestore()
+                                // After successful upload and save, continue onboarding
+                                if vm.firstName.isEmpty {
+                                    path.append(.fname)
+                                } else {
+                                    path.removeAll() // go to HomeView
+                                }
+                            } catch {
+                                localError = error.localizedDescription
+                            }
+                        }
+                    }
+                }
     }
 
     // MARK: – Helpers
     private func timeString(from sec: Int) -> String {
         String(format: "%02d:%02d", sec / 60, sec % 60)
+    }
+
+    // MARK: – Subviews
+    private struct StepBadge: View {
+        let current: Int
+        let total: Int
+        var body: some View {
+            Text("\(current)/\(total)")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    Capsule(style: .continuous)
+                        .stroke(Color.white.opacity(0.75), lineWidth: 1.2)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                )
+        }
+    }
+
+    private struct PromptCard: View {
+        let emoji: String
+        let prompt: String
+        private let corner: CGFloat = 36
+
+        var body: some View {
+            ZStack {
+                // Tilted back plate
+                RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    .fill(Color.white.opacity(0.28))
+                    .offset(x: 18, y: 14)
+                    .rotationEffect(.degrees(-6))
+
+                // Main card
+                RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    .fill(Color.white)
+                    .shadow(color: Color.black.opacity(0.08), radius: 20, x: 0, y: 12)
+                    .overlay(
+                        VStack(spacing: 20) {
+                            ZStack {
+                                Circle()
+                                    .fill(Color.pink.opacity(0.18))
+                                    .frame(width: 96, height: 96)
+                                Text(emoji)
+                                    .font(.system(size: 56))
+                            }
+                            Text(prompt)
+                                .font(.system(size: 24, weight: .semibold, design: .rounded))
+                                .foregroundColor(.black)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(3)
+                                .padding(.horizontal, 8)
+                        }
+                        .padding(28)
+                    )
+            }
+            .frame(height: 360)
+        }
+    }
+
+    private struct MicRecordButton: View {
+        let isRecording: Bool
+        let action: () -> Void
+
+        @State private var pulse: Bool = false
+
+        var body: some View {
+            Button(action: {
+                action()
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }) {
+                ZStack {
+                    if isRecording {
+                        Circle()
+                            .stroke(Color.pink.opacity(0.35), lineWidth: 14)
+                            .scaleEffect(pulse ? 1.25 : 1.0)
+                            .opacity(pulse ? 0.2 : 0.45)
+                            .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: pulse)
+                    }
+                    Circle()
+                        .fill(Color("MainAccent"))
+                        .frame(width: 86, height: 86)
+                        .overlay(
+                            Image(systemName: isRecording ? "stop.fill" : "mic.fill")
+                                .font(.system(size: 28, weight: .bold))
+                                .foregroundColor(.white)
+                        )
+                }
+            }
+            .onAppear { pulse = isRecording }
+            .onChange(of: isRecording) { _, newValue in pulse = newValue }
+        }
     }
 
     // Custom alert builder so we can show "Settings" for microphoneDenied
